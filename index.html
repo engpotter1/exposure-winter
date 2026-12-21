@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EXPOSURE — how long is safe outside when your cold tolerance is reduced</title>
+<meta name="description" content="Exposure computes wind chill from temperature and wind, reads it against the published frostbite bands, and gives a patient with reduced cold tolerance a real outside limit in minutes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d1b26'/%3E%3Cpath d='M16 5v22M7 11l18 10M25 11L7 21' stroke='%237fd4e8' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@300;400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef4f7; --card:#ffffff; --ink:#0d1b26; --muted:#546b78;
+  --ice:#7fd4e8; --deep:#155e75; --amber:#e8a33d; --red:#c2413a; --sev:#7b2d3b;
+  --line:rgba(13,27,38,.14);
+  --display:"Sora",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"Space Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+h1,h2{margin:0;font-family:var(--display);font-weight:700;line-height:1.03;letter-spacing:-.02em}
+p{margin:0}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+.intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0d1b26;color:#e9f6fa;transition:opacity .5s,visibility .5s}
+.intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+.intro-inner{text-align:center;padding:24px}
+.intro-mark{color:var(--ice);animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.intro-word{font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,6.6vw,3rem);letter-spacing:.24em;margin-top:12px}
+.intro-sub{margin-top:8px;font-family:var(--mono);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(233,246,250,.6)}
+.intro-bar{width:min(200px,56vw);height:3px;background:rgba(233,246,250,.2);margin:22px auto 0;border-radius:3px;overflow:hidden}
+.intro-bar span{display:block;height:100%;width:0;background:var(--ice);animation:fill 2s ease forwards}
+@keyframes fill{to{width:100%}}
+.intro-skip{margin-top:18px;background:none;border:1px solid rgba(233,246,250,.3);color:rgba(233,246,250,.85);padding:8px 16px;border-radius:7px;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+.intro-skip:hover{border-color:var(--ice);color:var(--ice)}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:16px;padding:12px clamp(14px,4vw,36px);background:rgba(238,244,247,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;letter-spacing:.02em}
+.brand svg{color:var(--deep)}
+.brand.small{font-size:.92rem}
+.nav{margin-left:auto;display:flex;gap:18px;font-size:.84rem;color:var(--muted)}
+.nav a:hover{color:var(--ink)}
+.hero{position:relative;min-height:min(72vh,600px);display:flex;align-items:center;overflow:hidden;background:#08131c;color:#eef8fb}
+#heroArt{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(8,19,28,.9) 0%,rgba(8,19,28,.62) 55%,rgba(8,19,28,.3) 100%);pointer-events:none}
+.hero-inner{position:relative;z-index:2;width:min(1120px,92vw);margin:0 auto;padding:clamp(48px,9vw,92px) 0}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ice)}
+h1{font-size:clamp(2.1rem,6vw,4.1rem);margin:14px 0 0;max-width:17ch}
+h1 em{font-style:normal;color:var(--ice)}
+.lede{margin-top:16px;max-width:56ch;font-size:clamp(.94rem,1.5vw,1.05rem);color:rgba(238,248,251,.84);font-weight:300}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border-radius:9px;border:1px solid transparent;font-size:.85rem;font-weight:600}
+.btn.primary{background:var(--ice);color:#06212b;border-color:var(--ice)}
+.btn.primary:hover{background:#a3e3f1}
+.btn.ghost{background:transparent;border-color:rgba(13,27,38,.28)}
+.hero .btn.ghost{border-color:rgba(238,248,251,.35);color:#eef8fb}
+.btn.ghost:hover{border-color:var(--deep);color:var(--deep)}
+.hero .btn.ghost:hover{border-color:var(--ice);color:var(--ice)}
+.btn.small{padding:8px 14px;font-size:.78rem}
+.hero-stats{list-style:none;display:flex;gap:clamp(18px,4vw,44px);margin:30px 0 0;padding:0;flex-wrap:wrap}
+.hero-stats b{display:block;font-family:var(--mono);font-size:1.25rem;color:var(--ice)}
+.hero-stats span{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(238,248,251,.6)}
+.section{width:min(1120px,92vw);margin:0 auto;padding:clamp(44px,7vw,80px) 0}
+.section-head{max-width:62ch}
+.kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--deep)}
+.section-head h2{font-size:clamp(1.45rem,3.2vw,2.3rem);margin:10px 0 0}
+.sub{margin-top:12px;color:var(--muted);font-size:.94rem}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:24px;align-items:start}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px}
+.card.wide{margin-top:14px}
+.card-title{font-family:var(--display);font-weight:600;font-size:1rem;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card-title.mt{margin-top:18px}
+.hint{margin-left:auto;font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.slider{display:block;margin-top:4px;padding:6px 0}
+.slabel{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.slabel output{color:var(--deep);font-weight:700}
+.slider input{width:100%;margin-top:6px;accent-color:var(--deep)}
+.field{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.86rem}
+.field:last-of-type{border-bottom:none}
+.field label{color:var(--muted)}
+.field input,.field select{width:120px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:.84rem;text-align:right;background:#fff;color:var(--ink)}
+.field select{text-align:left;width:210px;max-width:52vw}
+.field .unit{font-family:var(--mono);font-size:.72rem;color:var(--muted);min-width:38px;text-align:right}
+.big{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.1;margin-top:10px}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.readout{background:var(--card);padding:11px 10px;display:flex;flex-direction:column;gap:2px}
+.rl{font-family:var(--mono);font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.rv{font-family:var(--mono);font-size:.95rem}
+.verdict{margin-top:14px;font-size:.92rem;padding-left:12px;border-left:3px solid var(--ice)}
+#chart{width:100%;height:auto;aspect-ratio:2.4/1;min-height:210px;display:block;margin-top:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-family:var(--mono);font-size:.64rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.b-low{background:#cfe3ea}.b-mid{background:var(--ice)}.b-high{background:var(--amber)}.b-sev{background:var(--sev)}.b-now{background:var(--ink)}
+.read-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px}
+@media(min-width:820px){.read-grid{grid-template-columns:repeat(3,1fr)}}
+.read-grid h3{font-family:var(--display);font-size:1rem;margin:0 0 8px}
+.read-grid p{font-size:.87rem;color:var(--muted)}
+.method-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px}
+@media(min-width:820px){.method-grid{grid-template-columns:repeat(2,1fr)}}
+.method-grid p{font-size:.85rem;color:var(--muted);margin-top:8px}
+.formula{font-family:var(--mono)!important;font-size:.74rem;color:var(--ink)!important;background:#e6f1f5;border:1px solid var(--line);border-radius:7px;padding:8px 10px;overflow-x:auto}
+.caveat{margin-top:18px;font-size:.79rem;color:var(--muted);border-left:3px solid var(--amber);padding-left:12px;max-width:80ch}
+.foot{border-top:1px solid var(--line);background:#e3edf1}
+.foot-in{width:min(1120px,92vw);margin:0 auto;padding:24px 0;display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap}
+.foot-note{font-size:.75rem;color:var(--muted);margin-top:8px;max-width:44ch}
+.foot-links{display:flex;gap:16px;font-size:.78rem;color:var(--muted)}
+
+@media(max-width:620px){
+  .card-title .hint{margin-left:0;flex-basis:100%;text-align:left;letter-spacing:.05em;font-size:.6rem}
+  .card-title{gap:4px 10px}
+}
+
+</style>
+</head>
+<body class="locked">
+<div id="intro" class="intro">
+  <div class="intro-inner">
+    <div class="intro-mark" aria-hidden="true"><svg viewBox="0 0 60 60" width="62" height="62"><path d="M30 6v48M10 18l40 24M50 18L10 42" stroke="currentColor" stroke-width="2.6"/></svg></div>
+    <div class="intro-word">EXPOSURE</div>
+    <p class="intro-sub">minutes outside, not degrees</p>
+    <div class="intro-bar"><span></span></div>
+    <button id="skipIntro" class="intro-skip">Skip intro</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#hero"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 5v22M7 11l18 10M25 11L7 21" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span>Exposure</span></a>
+  <nav class="nav"><a href="#calc">Check the air</a><a href="#read">Reading it</a><a href="#method">Method</a></nav>
+</header>
+
+<main>
+  <section id="hero" class="hero">
+    <canvas id="heroArt" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <p class="eyebrow">Patients · winter safety</p>
+      <h1>Minus four is not<br><em>minus four.</em></h1>
+      <p class="lede">Wind turns a cold afternoon into a different kind of weather, and some treatments leave hands and feet that cannot feel it coming. Exposure turns a temperature and a wind speed into the only number that helps before you leave the house: how many minutes outside, and whether the walk you are planning fits inside them.</p>
+      <div class="hero-cta"><a class="btn primary" href="#calc">Check the air</a><a class="btn ghost" href="#method">See the method</a></div>
+      <ul class="hero-stats"><li><b>-28</b><span>wind chill, exposed skin at risk</span></li><li><b>10 min</b><span>to frostbite at -40</span></li><li><b>1</b><span>walk to check</span></li></ul>
+    </div>
+  </section>
+
+  <section id="calc" class="section">
+    <div class="section-head">
+      <p class="kicker">01 — Check the air</p>
+      <h2>Temperature, wind, and the walk you had in mind.</h2>
+      <p class="sub">Wind chill is computed, not looked up: it depends on temperature and wind speed together. The bands underneath are the published ones. The tolerance factor is the part that is about the person, and it is yours to set.</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Weather</div>
+        <label class="slider"><span class="slabel">Air temperature <output id="tempOut">-18 °C</output></span><input id="temp" type="range" min="-40" max="10" step="1" value="-18"></label>
+        <label class="slider"><span class="slabel">Wind speed <output id="windOut">30 km/h</output></span><input id="wind" type="range" min="0" max="60" step="1" value="30"></label>
+        <div class="card-title mt">The person</div>
+        <div class="field"><label for="tol">Cold tolerance factor</label>
+          <select id="tol">
+            <option value="1">standard</option>
+            <option value="0.6" selected>reduced, as with some treatments</option>
+            <option value="0.4">strongly reduced</option>
+            <option value="1.4">better than standard</option>
+          </select></div>
+        <div class="field"><label for="cover">Skin covered</label>
+          <select id="cover"><option value="1">face and hands covered</option><option value="0.7">face exposed</option><option value="0.45">face and hands exposed</option></select></div>
+        <div class="card-title mt">The walk</div>
+        <div class="field"><label for="dist">Distance</label><input id="dist" type="number" min="0" step="0.1" value="0.8"><span class="unit">km</span></div>
+        <div class="field"><label for="pace">Pace</label><input id="pace" type="number" min="1" max="8" step="0.5" value="4"><span class="unit">km/h</span></div>
+        <div class="field"><label for="wait">Waiting outdoors</label><input id="wait" type="number" min="0" step="1" value="6"><span class="unit">min</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">The answer</div>
+        <div class="big" id="verdict">—</div>
+        <div class="readouts" id="readouts"></div>
+        <p class="verdict" id="detail"></p>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <div class="card-title">Wind chill against wind speed <span class="hint">at the temperature above</span></div>
+      <canvas id="chart" aria-label="Wind chill against wind speed"></canvas>
+      <div class="legend">
+        <span><i class="b-low"></i>low risk</span><span><i class="b-mid"></i>10 to 30 min to frostbite</span>
+        <span><i class="b-high"></i>5 to 10 min</span><span><i class="b-sev"></i>under 5 min</span>
+        <span><i class="b-now"></i>where you are now</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="read" class="section read">
+    <div class="section-head"><p class="kicker">02 — Reading it</p><h2>Why the number on the phone is not enough.</h2></div>
+    <div class="read-grid">
+      <article class="card"><h3>Wind is the multiplier</h3><p>At -4 °C and no wind the air is merely cold. At -4 °C and 30 km/h it behaves like -11 °C on bare skin, because moving air strips the warm layer the body keeps making.</p></article>
+      <article class="card"><h3>Peripheral damage is invisible</h3><p>Some chemotherapy leaves hands and feet with reduced sensation and poorer circulation. The warning that usually arrives as pain arrives late or not at all, so the limit has to come from a number rather than a feeling.</p></article>
+      <article class="card"><h3>Plan the walk, not the day</h3><p>A limit in minutes only matters against a journey in minutes. Distance over pace plus any waiting gives the time outside, and that is what gets compared with the limit.</p></article>
+    </div>
+  </section>
+
+  <section id="method" class="section method">
+    <div class="section-head"><p class="kicker">03 — Method</p><h2>What is computed, and what is assumed.</h2></div>
+    <div class="method-grid">
+      <article class="card"><div class="card-title">Wind chill</div><p class="formula">WC = 13.12 + 0.6215T - 11.37v^0.16 + 0.3965T·v^0.16</p><p>The Environment Canada index, T in °C and v in km/h, defined for temperatures at or below 10 °C and winds at or above 4.8 km/h. Below that wind speed the index is not defined, so this page reports the air temperature instead.</p></article>
+      <article class="card"><div class="card-title">Risk bands</div><p class="formula">-10 to -27 low · -28 to -39 10-30 min · -40 to -47 5-10 min · -48 to -54 2-5 min · below -55 under 2 min</p><p>These are the published bands for exposed skin on a healthy adult, and they are the only part of the page that is not computed.</p></article>
+      <article class="card"><div class="card-title">Your limit</div><p class="formula">limit = band minutes × tolerance × cover</p><p>The tolerance factor is an assumption about the person, not a measurement: 1 for a standard adult, 0.6 for reduced peripheral circulation, 0.4 for strongly reduced. Cover scales it again because exposed skin is what freezes.</p></article>
+      <article class="card"><div class="card-title">The walk</div><p class="formula">outside = distance / pace × 60 + waiting</p><p>Compared with the limit. If the walk is longer than the limit, the page says by how many minutes and suggests splitting it or shortening the waiting.</p></article>
+    </div>
+    <p class="caveat">A planning aid, not medical advice. The bands are population figures for healthy adults; the tolerance factors are assumptions you choose, not measurements of any individual, and no app can know how a particular treatment has affected a particular pair of hands. Wet skin, wind gusts, medication that affects circulation, and time since treatment all change the real answer. If a clinician has given a limit, that limit wins over this page.</p>
+  </section>
+</main>
+
+<footer class="foot"><div class="foot-in">
+  <div><div class="brand small"><svg viewBox="0 0 32 32" width="16" height="16" aria-hidden="true"><path d="M16 5v22M7 11l18 10M25 11L7 21" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span>Exposure</span></div>
+  <p class="foot-note">A winter exposure check for people with reduced cold tolerance, built for CodeTheCure Winter 2027.</p></div>
+  <div class="foot-links"><a href="#calc">Check the air</a><a href="#read">Reading it</a><a href="#method">Method</a></div>
+</div></footer>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+
+  var S = { temp: -18, wind: 30, tol: 0.6, cover: 1, dist: 0.8, pace: 4, wait: 6 };
+
+  function windChill(T, v) {
+    if (T > 10 || v < 4.8) return T;
+    var p = Math.pow(v, 0.16);
+    return 13.12 + 0.6215 * T - 11.37 * p + 0.3965 * T * p;
+  }
+
+  // published Environment Canada bands: minutes to frostbite on exposed skin
+  function band(wc) {
+    if (wc > -28) return { name: 'low risk', min: 60, color: '#cfe3ea', note: 'No frostbite risk in the time most people spend outside' };
+    if (wc > -40) return { name: '10 to 30 minutes', min: 20, color: '#7fd4e8', note: 'Exposed skin can freeze in 10 to 30 minutes' };
+    if (wc > -48) return { name: '5 to 10 minutes', min: 7.5, color: '#e8a33d', note: 'Exposed skin can freeze in 5 to 10 minutes' };
+    if (wc > -55) return { name: '2 to 5 minutes', min: 3.5, color: '#7b2d3b', note: 'Exposed skin can freeze in 2 to 5 minutes' };
+    return { name: 'under 2 minutes', min: 1.5, color: '#7b2d3b', note: 'Exposed skin can freeze in under 2 minutes' };
+  }
+
+  function fit(c) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return null;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    }
+    var g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    return { g: g, w: w, h: h };
+  }
+
+  function drawChart() {
+    var f = fit($('chart')); if (!f) return;
+    var g = f.g, w = f.w, h = f.h;
+    var padL = 42, padR = 12, padT = 14, padB = 26;
+    var vmin = 0, vmax = 60;
+    var lo = 10, hi = -60;
+    for (var v = 0; v <= 60; v += 2) { var wc = windChill(S.temp, v); lo = Math.min(lo, wc); hi = Math.max(hi, wc); }
+    lo = Math.min(lo, -20); hi = Math.max(hi, 0);
+    lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10;
+    var X = function (v) { return padL + (v - vmin) / (vmax - vmin) * (w - padL - padR); };
+    var Y = function (t) { return h - padB - (t - lo) / (hi - lo) * (h - padT - padB); };
+
+    var bands = [[-10, hi, '#cfe3ea'], [-28, -10, '#7fd4e8'], [-40, -28, '#e8a33d'], [lo, -40, '#7b2d3b']];
+    bands.forEach(function (b) {
+      var y1 = Y(Math.max(lo, Math.min(hi, b[1]))), y2 = Y(Math.max(lo, Math.min(hi, b[0])));
+      g.fillStyle = b[2]; g.globalAlpha = 0.35;
+      g.fillRect(padL, Math.min(y1, y2), w - padL - padR, Math.abs(y2 - y1));
+      g.globalAlpha = 1;
+    });
+
+    g.strokeStyle = 'rgba(13,27,38,.25)'; g.lineWidth = 1;
+    for (var t = lo; t <= hi; t += 10) {
+      g.beginPath(); g.moveTo(padL, Y(t)); g.lineTo(w - padR, Y(t)); g.stroke();
+      g.fillStyle = '#546b78'; g.font = '10px "Space Mono", monospace'; g.textAlign = 'right';
+      g.fillText(t + '°', padL - 6, Y(t) + 3);
+    }
+
+    g.strokeStyle = '#0d1b26'; g.lineWidth = 2.4;
+    g.beginPath();
+    for (var x = 0; x <= 60; x += 1) {
+      var val = windChill(S.temp, x);
+      x ? g.lineTo(X(x), Y(val)) : g.moveTo(X(x), Y(val));
+    }
+    g.stroke();
+
+    var now = windChill(S.temp, S.wind);
+    g.fillStyle = '#0d1b26';
+    g.beginPath(); g.arc(X(S.wind), Y(now), 5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(13,27,38,.4)'; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(X(S.wind), Y(now)); g.lineTo(X(S.wind), h - padB); g.stroke();
+    g.setLineDash([]);
+
+    g.fillStyle = '#546b78'; g.font = '10px "Space Mono", monospace'; g.textAlign = 'center';
+    g.fillText('wind speed, km/h', (padL + w - padR) / 2, h - 6);
+  }
+
+  function render() {
+    var wc = windChill(S.temp, S.wind);
+    var b = band(wc);
+    var limit = b.min * S.tol * S.cover;
+    var outside = (S.dist / Math.max(0.5, S.pace)) * 60 + S.wait;
+    var fits = outside <= limit;
+
+    $('tempOut').textContent = S.temp + ' °C';
+    $('windOut').textContent = S.wind + ' km/h';
+
+    $('verdict').textContent = fits
+      ? Math.round(outside) + ' min outside, ' + Math.round(limit) + ' min allowed'
+      : Math.round(outside) + ' min outside, ' + Math.round(limit) + ' min allowed';
+
+    $('readouts').innerHTML =
+      '<div class="readout"><span class="rl">Wind chill</span><span class="rv">' + (S.wind < 4.8 || S.temp > 10 ? S.temp.toFixed(0) + ' °C (air)' : wc.toFixed(0) + ' °C') + '</span></div>' +
+      '<div class="readout"><span class="rl">Published band</span><span class="rv">' + b.name + '</span></div>' +
+      '<div class="readout"><span class="rl">Your limit</span><span class="rv">' + Math.round(limit) + ' min</span></div>' +
+      '<div class="readout"><span class="rl">This walk</span><span class="rv">' + Math.round(outside) + ' min</span></div>';
+
+    function mins(v) { return v < 1 ? 'under a minute' : Math.round(v) + (Math.round(v) === 1 ? ' minute' : ' minutes'); }
+    var msg = 'At ' + S.temp + ' °C and ' + S.wind + ' km/h the air behaves like ' + wc.toFixed(0) + ' °C. ' + b.note +
+      ', and with your tolerance and cover that becomes ' + mins(limit) + ' for you. ';
+    if (fits) {
+      msg += 'The walk is ' + mins(outside) + ', so it fits with ' + mins(limit - outside) + ' to spare.';
+    } else {
+      msg += 'The walk is ' + mins(outside) + ', ' + mins(outside - limit) + ' too long: split it, shorten the wait, or take it when the wind drops.';
+    }
+    $('detail').textContent = msg;
+
+    drawChart();
+  }
+
+  function startHero() {
+    var c = $('heroArt'), g = c.getContext('2d');
+    var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), t0 = performance.now(), flakes = [];
+    function size() {
+      W = c.clientWidth; H = c.clientHeight;
+      c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr));
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      flakes = [];
+      for (var i = 0; i < 90; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2.2, s: 6 + Math.random() * 26 });
+    }
+    size(); window.addEventListener('resize', size);
+    function frame(now) {
+      var t = (now - t0) / 1000;
+      var bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#08131c'); bg.addColorStop(1, '#0f2633');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(127,212,232,.10)'; g.lineWidth = 1;
+      for (var i = 0; i < 9; i++) {
+        var y = H * (0.12 + i * 0.1);
+        g.beginPath();
+        for (var x = 0; x <= W; x += 8) {
+          var yy = y + Math.sin(x * 0.012 + t * 0.9 + i) * 9;
+          x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+        }
+        g.stroke();
+      }
+      flakes.forEach(function (f) {
+        f.y += f.s * 0.016;
+        f.x += Math.sin(t + f.r) * 0.5;
+        if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+        g.fillStyle = 'rgba(233,246,250,.5)';
+        g.beginPath(); g.arc(f.x, f.y, f.r, 0, Math.PI * 2); g.fill();
+      });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function initIntro() {
+    var el = $('intro'), skip = $('skipIntro');
+    function hide() { if (el && !el.classList.contains('gone')) { el.classList.add('gone'); document.body.classList.remove('locked'); } }
+    skip.addEventListener('click', hide);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+    setTimeout(hide, 2200);
+  }
+
+  function wire() {
+    $('temp').addEventListener('input', function () { S.temp = +this.value; render(); });
+    $('wind').addEventListener('input', function () { S.wind = +this.value; render(); });
+    $('tol').addEventListener('change', function () { S.tol = +this.value; render(); });
+    $('cover').addEventListener('change', function () { S.cover = +this.value; render(); });
+    $('dist').addEventListener('input', function () { S.dist = +this.value || 0; render(); });
+    $('pace').addEventListener('input', function () { S.pace = +this.value || 4; render(); });
+    $('wait').addEventListener('input', function () { S.wait = +this.value || 0; render(); });
+    window.addEventListener('resize', render);
+  }
+
+  function init() { initIntro(); startHero(); wire(); render(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+</body>
+</html>
